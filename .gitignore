@@ -1,0 +1,14 @@
+.dart_tool/
+.packages
+build/
+*.iml
+.idea/
+android/local.properties
+android/key.properties
+*.jks
+*.keystore
+google-services.json
+.env
+.dev.vars
+.wrangler/
+node_modules/

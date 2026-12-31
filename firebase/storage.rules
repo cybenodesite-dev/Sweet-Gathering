@@ -1,0 +1,52 @@
+rules_version = '2';
+
+// Firebase Storage rules, if Firebase Storage is chosen for final media.
+// Supabase review media must use equivalent private-bucket policies and
+// short-lived signed URLs issued by the Backend/Worker.
+service firebase.storage {
+  match /b/{bucket}/o {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function role() {
+      return firestore.get(
+        /databases/(default)/documents/users/$(request.auth.uid)
+      ).data.role;
+    }
+
+    function isAdmin() {
+      return signedIn() && role() == 'admin';
+    }
+
+    function isPublisher() {
+      return signedIn() && (role() == 'publisher' || role() == 'admin');
+    }
+
+    function validMedia() {
+      return request.resource.size < 100 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*|video/.*');
+    }
+
+    match /review/{uid}/{allPaths=**} {
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow write: if isPublisher()
+        && request.auth.uid == uid
+        && validMedia();
+    }
+
+    match /approved/{allPaths=**} {
+      // Prefer signed URLs from the Backend. Direct reads stay restricted.
+      allow read: if signedIn();
+      allow write: if false; // Backend/Worker only.
+    }
+
+    match /avatars/{uid}/{allPaths=**} {
+      allow read: if true;
+      allow write: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+    }
+  }
+}

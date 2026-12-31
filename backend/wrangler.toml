@@ -1,0 +1,14 @@
+name = "sweet-gathering-backend"
+main = "src/index.js"
+compatibility_date = "2026-12-31"
+workers_dev = true
+
+# Do not put secrets here. Use:
+#   wrangler secret put FIREBASE_PROJECT_ID  # group-afc70
+#   wrangler secret put FIREBASE_DATABASE_URL
+#   wrangler secret put SUPABASE_URL
+#   wrangler secret put SUPABASE_SERVICE_ROLE_KEY
+#   wrangler secret put SUPABASE_MEDIA_BUCKET
+#   wrangler secret put TELEGRAM_BOT_TOKEN
+#   wrangler secret put TELEGRAM_ADMIN_CHAT_ID
+#   wrangler secret put MEDIA_SIGNING_SECRET

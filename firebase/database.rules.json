@@ -1,0 +1,153 @@
+{
+  "rules": {
+    "albums": {
+      ".read": true,
+      ".write": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'admin'"
+    },
+    "auditLogs": {
+      ".read": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'admin'",
+      ".write": false
+    },
+    "comments": {
+      "$postId": {
+        "$commentId": {
+          ".write": "auth != null && ((!data.exists() && newData.child('authorId').val() === auth.uid) || data.child('authorId').val() === auth.uid || root.child('users').child(auth.uid).child('role').val() === 'admin')"
+        },
+        ".indexOn": [
+          "createdAt"
+        ],
+        ".read": "root.child('posts').child($postId).child('status').val() === 'approved' || (auth != null && root.child('users').child(auth.uid).child('role').val() === 'admin')"
+      }
+    },
+    "follows": {
+      "$uid": {
+        ".read": true,
+        "following": {
+          ".write": "auth != null && auth.uid === $uid"
+        }
+      }
+    },
+    "notifications": {
+      "$uid": {
+        "$notificationId": {
+          ".write": "auth != null && (auth.uid === $uid || root.child('users').child(auth.uid).child('role').val() === 'admin')"
+        },
+        ".read": "auth != null && auth.uid === $uid"
+      }
+    },
+    "posts": {
+      "$postId": {
+        "$other": {
+          ".validate": true
+        },
+        ".read": "auth != null && (data.child('status').val() === 'approved' && (!root.child('users').child(data.child('authorId').val()).child('isPrivate').val() || data.child('authorId').val() === auth.uid || root.child('users').child(auth.uid).child('role').val() === 'admin' || root.child('follows').child(auth.uid).child('following').child(data.child('authorId').val()).exists()) || data.child('authorId').val() === auth.uid || root.child('users').child(auth.uid).child('role').val() === 'admin') || (auth == null && data.child('status').val() === 'approved' && !root.child('users').child(data.child('authorId').val()).child('isPrivate').val())",
+        ".write": "auth != null && (((!data.exists()) && (root.child('users').child(auth.uid).child('role').val() === 'publisher' || root.child('users').child(auth.uid).child('role').val() === 'admin') && newData.child('authorId').val() === auth.uid && newData.child('status').val() === 'pending') || (data.exists() && root.child('users').child(auth.uid).child('role').val() === 'admin') || (data.exists() && data.child('authorId').val() === auth.uid && data.child('status').val() === 'pending' && newData.child('status').val() === 'pending' && newData.child('authorId').val() === data.child('authorId').val()))",
+        "status": {
+          ".validate": "newData.isString() && (newData.val() === 'pending' || newData.val() === 'approved' || newData.val() === 'rejected')"
+        }
+      },
+      ".indexOn": [
+        "status",
+        "authorId",
+        "albumId",
+        "createdAt"
+      ]
+    },
+    "publisherRequests": {
+      "$requestId": {
+        "$other": {
+          ".validate": true
+        },
+        ".read": "auth != null && (data.child('userId').val() === auth.uid || root.child('users').child(auth.uid).child('role').val() === 'admin')",
+        ".write": "auth != null && ((!data.exists() && newData.child('userId').val() === auth.uid && newData.child('status').val() === 'pending') || root.child('users').child(auth.uid).child('role').val() === 'admin')",
+        "status": {
+          ".validate": "newData.isString() && (newData.val() === 'pending' || newData.val() === 'approved' || newData.val() === 'rejected')"
+        }
+      },
+      ".indexOn": [
+        "status",
+        "userId",
+        "createdAt"
+      ]
+    },
+    "reactions": {
+      "$postId": {
+        "$uid": {
+          ".validate": "newData.hasChildren(['like', 'love']) && newData.child('like').isBoolean() && newData.child('love').isBoolean()",
+          ".write": "auth != null && auth.uid === $uid"
+        },
+        ".read": true
+      }
+    },
+    "savedPosts": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid"
+      }
+    },
+    "users": {
+      "$uid": {
+        "$other": {
+          ".validate": true
+        },
+        ".read": true,
+        ".write": "auth != null && ((auth.uid === $uid && ((!data.exists() && newData.child('role').val() === 'member') || (data.exists() && newData.child('role').val() === data.child('role').val()))) || root.child('users').child(auth.uid).child('role').val() === 'admin')",
+        "role": {
+          ".validate": "newData.isString() && (newData.val() === 'member' || newData.val() === 'publisher' || newData.val() === 'admin')"
+        },
+        "isPrivate": {
+          ".validate": "newData.isBoolean()"
+        }
+      },
+      ".indexOn": [
+        "role",
+        "username"
+      ]
+    },
+    "conversations": {
+      "$conversationId": {
+        ".read": "auth != null && data.child('participants').child(auth.uid).val() === true",
+        ".write": "auth != null && ((!data.exists() && newData.child('participants').child(auth.uid).val() === true) || data.child('participants').child(auth.uid).val() === true)",
+        "messages": {
+          "$messageId": {
+            ".write": "auth != null && root.child('conversations').child($conversationId).child('participants').child(auth.uid).val() === true && ((!data.exists() && newData.child('senderId').val() === auth.uid && !root.child('blocks').child(newData.child('recipientId').val()).child(auth.uid).exists()) || (data.exists() && data.child('senderId').val() !== auth.uid && newData.child('senderId').val() === data.child('senderId').val()))",
+            "status": {
+              ".validate": "newData.isString() && (newData.val() === 'sending' || newData.val() === 'sent' || newData.val() === 'read')"
+            }
+          }
+        },
+        ".indexOn": [
+          "updatedAt"
+        ]
+      }
+    },
+    "blocks": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid"
+      }
+    },
+    "reports": {
+      "$reportId": {
+        ".read": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'admin'",
+        ".write": "auth != null && !data.exists() && newData.child('reporterId').val() === auth.uid && newData.child('status').val() === 'pending'",
+        ".indexOn": [
+          "status",
+          "createdAt"
+        ]
+      }
+    },
+    "userSettings": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+        "seasonalMode": {
+          ".validate": "newData.isString() && (newData.val() === 'auto' || newData.val() === 'normal' || newData.val() === 'ramadan' || newData.val() === 'eidFitr' || newData.val() === 'eidAdha')"
+        },
+        "notificationsEnabled": {
+          ".validate": "newData.isBoolean()"
+        }
+      }
+    }
+  }
+}
