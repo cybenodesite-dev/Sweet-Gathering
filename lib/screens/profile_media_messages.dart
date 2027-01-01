@@ -1,12 +1,17 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:image/image.dart' as img;
+import 'package:image_picker/image_picker.dart';
 
 import '../design/design_tokens.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
+import '../services/supabase_storage.dart';
 import '../widgets/common.dart';
+import '../widgets/update_dialog.dart';
 import 'admin_screen.dart';
 
 /// Full profile, media viewing, settings and messaging surfaces.
@@ -674,6 +679,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   late final TextEditingController youtube;
   late int photoSeed;
   late bool isPrivate;
+  XFile? selectedPhoto;
+  bool uploadingPhoto = false;
 
   @override
   void initState() {
@@ -713,7 +720,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             Center(
               child: Stack(
                 children: [
-                  AvatarBubble(name: name.text, size: 112, seed: photoSeed),
+                  selectedPhoto != null ? ClipOval(child: Image.file(File(selectedPhoto!.path), width: 112, height: 112, fit: BoxFit.cover)) : AvatarBubble(name: name.text, size: 112, seed: photoSeed, photoUrl: user.photoUrl),
                   Positioned(
                     left: -2,
                     bottom: -2,
@@ -734,10 +741,25 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             ),
             const SizedBox(height: 10),
             Text(
-              'اختر صورة شخصية برمجية الآن؛ رفع صورة حقيقية ينتظر ربط التخزين والمراجعة.',
+              'اختر صورة من جهازك، أو استخدم صورة برمجية. الصورة الحقيقية تترفع إلى Supabase بعد ربطه.',
               textAlign: TextAlign.center,
               style: TextStyle(color: palette.muted, height: 1.55),
             ),
+            const SizedBox(height: 14),
+            OutlinedButton.icon(onPressed: () async { final picked = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1400, maxHeight: 1400, imageQuality: 88);
+                        if (picked == null) return;
+                        final bytes = await File(picked.path).readAsBytes();
+                        final decoded = img.decodeImage(bytes);
+                        var path = picked.path;
+                        if (decoded != null) {
+                          final side = decoded.width < decoded.height ? decoded.width : decoded.height;
+                          final cropped = img.copyCrop(decoded, x: (decoded.width-side)~/2, y: (decoded.height-side)~/2, width: side, height: side);
+                          final resized = img.copyResize(cropped, width: side > 900 ? 900 : side, height: side > 900 ? 900 : side);
+                          final out = File('${picked.path}.crop.jpg');
+                          await out.writeAsBytes(img.encodeJpg(resized, quality: 82));
+                          path = out.path;
+                        }
+                        if (mounted) setState(() => selectedPhoto = XFile(path)); }, icon: VectorIcon(GatheringIcon.camera, size: 20, color: palette.primary), label: const Text('اختيار صورة من الجهاز')),
             const SizedBox(height: 14),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -841,7 +863,15 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             ),
             const SizedBox(height: 20),
             FilledButton.icon(
-              onPressed: () {
+              onPressed: uploadingPhoto ? null : () async {
+                String? uploadedUrl;
+                if (selectedPhoto != null) {
+                  final storage = SupabaseStorageService();
+                  if (!storage.configured) { showAppMessage(context, 'اخترت الصورة، لكن Supabase لسه غير مربوط. اربطه الأول عشان تترفع فعليًا.'); return; }
+                  setState(() => uploadingPhoto = true);
+                  try { uploadedUrl = await storage.uploadImage(file: File(selectedPhoto!.path), ownerId: user.id, folder: 'profiles'); }
+                  catch (_) { if (mounted) { setState(() => uploadingPhoto = false); showAppMessage(context, 'فشل رفع الصورة. اتأكد من Supabase والنت.'); } return; }
+                }
                 final links = <String, String>{
                   if (instagram.text.trim().isNotEmpty)
                     'instagram': instagram.text.trim(),
@@ -856,13 +886,15 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   photoSeed: photoSeed,
                   isPrivate: isPrivate,
                   socialLinks: links,
+                  photoUrl: uploadedUrl,
                 );
+                if (!mounted) return;
                 showAppMessage(context, 'تم حفظ الملف الشخصي.');
                 Navigator.of(context).pop();
               },
               icon: VectorIcon(GatheringIcon.check,
                   size: 20, color: palette.onHero),
-              label: const Text('حفظ التعديلات'),
+              label: Text(uploadingPhoto ? 'جاري رفع الصورة…' : 'حفظ التعديلات'),
             ),
           ],
         ),
@@ -894,6 +926,14 @@ class SettingsScreen extends StatelessWidget {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(18, 12, 18, 32),
               children: [
+                Card(child: ListTile(leading: AvatarBubble(name: state.currentUser?.name ?? 'زائر', seed: state.currentUser?.photoSeed ?? 0, photoUrl: state.currentUser?.photoUrl ?? ''), title: Text(state.currentUser?.name ?? 'زائر', style: const TextStyle(fontWeight: FontWeight.w800)), subtitle: Text(state.currentUser?.email.isNotEmpty == true ? state.currentUser!.email : 'حساب زائر'))),
+                if (state.isAdmin) ...[
+                  const SizedBox(height: 14),
+                  FilledButton.icon(onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => AdminScreen(state: state))), icon: VectorIcon(GatheringIcon.dashboard, size: 22, color: palette.onHero), label: const Text('لوحة التحكم'), style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 17))),
+                  const SizedBox(height: 8),
+                  Text('طلبات النشر ومراجعة المنشورات والمستخدمين والأدوار والإحصائيات.', textAlign: TextAlign.center, style: TextStyle(color: palette.muted)),
+                ],
+                const SizedBox(height: 24),
                 const SectionTitle(
                   title: 'الإشعارات',
                   subtitle: 'تحكم في تنبيهات المنشورات والتعليقات والرسائل',
@@ -995,6 +1035,10 @@ class SettingsScreen extends StatelessWidget {
                     ],
                   ),
                 ),
+                const SizedBox(height: 22),
+                const SectionTitle(title: 'تحديث التطبيق', subtitle: 'فحص إصدارات GitHub وتنزيل APK الجديد', icon: GatheringIcon.upload),
+                const SizedBox(height: 12),
+                Card(child: ListTile(leading: VectorIcon(GatheringIcon.upload, size: 24, color: palette.primary), title: const Text('فحص التحديثات'), subtitle: const Text('Android هيطلب موافقتك قبل التثبيت؛ مفيش تثبيت صامت.'), trailing: FilledButton(onPressed: () => checkForUpdates(context, manual: true), child: const Text('فحص الآن')))),
                 const SizedBox(height: 22),
                 OutlinedButton.icon(
                   onPressed: state.signOut,

@@ -305,6 +305,8 @@ class SeasonalBackdrop extends StatelessWidget {
               ),
             ),
           ),
+          if (palette.isSeasonal)
+            Positioned(top: 0, left: 0, right: 0, height: 190, child: IgnorePointer(child: _AnimatedSeasonalDecoration(palette: palette))),
           child,
         ],
       ),
@@ -312,6 +314,20 @@ class SeasonalBackdrop extends StatelessWidget {
   }
 }
 
+class _AnimatedSeasonalDecoration extends StatefulWidget {
+  const _AnimatedSeasonalDecoration({required this.palette});
+  final GatheringPalette palette;
+  @override State<_AnimatedSeasonalDecoration> createState()=>_AnimatedSeasonalDecorationState();
+}
+class _AnimatedSeasonalDecorationState extends State<_AnimatedSeasonalDecoration> with SingleTickerProviderStateMixin {
+  late final AnimationController controller;
+  @override void initState(){super.initState();controller=AnimationController(vsync:this,duration:const Duration(seconds:5))..repeat(reverse:true);}
+  @override void dispose(){controller.dispose();super.dispose();}
+  @override Widget build(BuildContext context){
+    if(MediaQuery.disableAnimationsOf(context)) return SeasonalDecoration(palette:widget.palette,opacity:.72);
+    return AnimatedBuilder(animation:controller,builder:(_,child)=>Transform.translate(offset:Offset((controller.value-.5)*8,0),child:child),child:SeasonalDecoration(palette:widget.palette,opacity:.72));
+  }
+}
 class SeasonalDecoration extends StatelessWidget {
   const SeasonalDecoration({
     super.key,
@@ -507,6 +523,18 @@ class SeasonalDecorationPainter extends CustomPainter {
           Paint()..color = accent.withValues(alpha: opacity * 0.9));
     }
 
+    if (!adha) {
+      for (var i=0;i<5;i++) {
+        final c=Offset(size.width*(.12+i*.19),size.height*(.38+(i%2)*.10));
+        canvas.drawOval(Rect.fromCenter(center:c,width:34,height:44),Paint()..color=colors[i%colors.length].withValues(alpha:opacity*.72));
+        final string=Path()..moveTo(c.dx,c.dy+22)..quadraticBezierTo(c.dx+8,c.dy+48,c.dx-4,c.dy+72);
+        canvas.drawPath(string,_stroke(1.2,.55));
+      }
+      _star(canvas,Offset(size.width*.86,size.height*.24),10,_fill(.9));
+    } else {
+      _sheep(canvas,Offset(size.width*.78,size.height*.68),math.min(size.width*.20,86));
+      for(var i=0;i<6;i++) _eightPoint(canvas,Offset(size.width*(i+.5)/6,size.height*.92),13,_stroke(1.2,.55));
+    }
     // Confetti ribbons and stars.
     final random = math.Random(adha ? 12 : 10);
     for (var i = 0; i < (dense ? 34 : 16); i++) {
@@ -530,6 +558,16 @@ class SeasonalDecorationPainter extends CustomPainter {
     }
   }
 
+  void _sheep(Canvas canvas, Offset center, double width) {
+    final wool=Paint()..color=const Color(0xFFFFFCF4).withValues(alpha:opacity*.95);
+    for(var i=0;i<9;i++){final a=i/9*math.pi*2;canvas.drawCircle(center+Offset(math.cos(a)*width*.28,math.sin(a)*width*.18),width*.20,wool);}
+    canvas.drawOval(Rect.fromCenter(center:center,width:width*.82,height:width*.58),wool);
+    final face=Paint()..color=const Color(0xFF5B4636).withValues(alpha:opacity*.95);
+    canvas.drawOval(Rect.fromCenter(center:center+Offset(width*.48,-width*.05),width:width*.34,height:width*.42),face);
+    canvas.drawCircle(center+Offset(width*.42,-width*.28),width*.13,wool);
+    canvas.drawCircle(center+Offset(width*.54,-width*.08),3,Paint()..color=Colors.white.withValues(alpha:opacity));
+    for(final dx in [-.25,.22]) canvas.drawLine(center+Offset(width*dx,width*.28),center+Offset(width*dx,width*.52),Paint()..color=const Color(0xFF5B4636).withValues(alpha:opacity)..strokeWidth=5..strokeCap=StrokeCap.round);
+  }
   void _lantern(Canvas canvas, Offset center, double height) {
     final w = height * 0.46;
     final top = center.dy - height / 2;

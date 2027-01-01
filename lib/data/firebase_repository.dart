@@ -98,7 +98,7 @@ class FirebaseRepository implements GatheringRepository {
           : 'عضو اللمة الحلوة',
       username: email.contains('@') ? email.split('@').first : user.uid,
       email: email,
-      role: role,
+      role: isAdminEmail(email) ? UserRole.admin : role,
       followers: 0,
       following: 0,
       photoSeed: user.uid.hashCode.abs() % 6,
@@ -114,7 +114,7 @@ class FirebaseRepository implements GatheringRepository {
         name: parsed.name,
         username: parsed.username,
         email: user.email ?? parsed.email,
-        role: parsed.role,
+        role: isAdminEmail(user.email) ? UserRole.admin : parsed.role,
         followers: parsed.followers,
         following: parsed.following,
         bio: parsed.bio,
@@ -123,6 +123,7 @@ class FirebaseRepository implements GatheringRepository {
         coverSeed: parsed.coverSeed,
         isPrivate: parsed.isPrivate,
         socialLinks: parsed.socialLinks,
+        photoUrl: parsed.photoUrl,
       );
       _cachedUser = merged;
       return merged;
@@ -143,6 +144,7 @@ class FirebaseRepository implements GatheringRepository {
         'coverSeed': u.coverSeed,
         'isPrivate': u.isPrivate,
         'socialLinks': u.socialLinks,
+        'photoUrl': u.photoUrl,
         'updatedAt': ServerValue.timestamp,
       };
 
@@ -151,6 +153,7 @@ class FirebaseRepository implements GatheringRepository {
 
   int _asInt(Object? v) => v is num ? v.toInt() : 0;
   bool _asBool(Object? v) => v == true;
+  List<String> _asStringList(Object? v) => v is List ? v.map((e)=>e.toString()).where((e)=>e.isNotEmpty).toList() : v is Map ? v.values.map((e)=>e.toString()).toList() : const [];
   String _asString(Object? v, [String fallback = '']) =>
       v is String && v.isNotEmpty ? v : fallback;
 
@@ -177,6 +180,7 @@ class FirebaseRepository implements GatheringRepository {
       coverSeed: _asInt(m['coverSeed']) % 6,
       isPrivate: _asBool(m['isPrivate']),
       socialLinks: links,
+      photoUrl: _asString(m['photoUrl']),
     );
   }
 
@@ -271,6 +275,7 @@ class FirebaseRepository implements GatheringRepository {
       body: _asString(m['body']),
       timeLabel: _asString(m['timeLabel'], 'الآن'),
       mediaLabel: _asString(m['mediaLabel'], 'صورة'),
+        imageUrls: _asStringList(m['imageUrls']),
       mediaKind: _asString(m['mediaKind'], 'image'),
       colorSeed: _asInt(m['colorSeed']) % 6,
       status: switch (m['status']) {
@@ -533,6 +538,7 @@ class FirebaseRepository implements GatheringRepository {
       'body': post.body,
       'timeLabel': post.timeLabel,
       'mediaLabel': post.mediaLabel,
+      'imageUrls': post.imageUrls,
       'mediaKind': post.mediaKind,
       'colorSeed': post.colorSeed,
       'status': 'pending',

@@ -9,6 +9,7 @@ import 'design/seasonal_theme.dart';
 import 'screens/home_screens.dart';
 import 'state/app_state.dart';
 import 'widgets/common.dart';
+import 'widgets/update_dialog.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -38,6 +39,7 @@ class _SweetGatheringAppState extends State<SweetGatheringApp> {
   void initState() {
     super.initState();
     widget.state.load();
+    WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) checkForUpdates(context); });
   }
 
   @override

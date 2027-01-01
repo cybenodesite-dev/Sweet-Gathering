@@ -1,3 +1,5 @@
+const adminEmail='cybenode.site@gmail.com';
+bool isAdminEmail(String? email)=>email?.trim().toLowerCase()==adminEmail;
 enum UserRole { visitor, member, publisher, admin }
 
 enum PostStatus { pending, approved, rejected }
@@ -28,6 +30,7 @@ class AppUser {
     this.coverSeed = 0,
     this.isPrivate = false,
     this.socialLinks = const {},
+    this.photoUrl = '',
   });
 
   final String id;
@@ -43,6 +46,7 @@ class AppUser {
   final int coverSeed;
   final bool isPrivate;
   final Map<String, String> socialLinks;
+  final String photoUrl;
 
   AppUser copyWith({
     String? name,
@@ -55,6 +59,7 @@ class AppUser {
     Map<String, String>? socialLinks,
     int? followers,
     int? following,
+    String? photoUrl,
   }) {
     return AppUser(
       id: id,
@@ -70,6 +75,7 @@ class AppUser {
       coverSeed: coverSeed ?? this.coverSeed,
       isPrivate: isPrivate ?? this.isPrivate,
       socialLinks: socialLinks ?? this.socialLinks,
+      photoUrl: photoUrl ?? this.photoUrl,
     );
   }
 }
@@ -124,6 +130,7 @@ class GatheringPost {
     this.liked = false,
     this.loved = false,
     this.saved = false,
+    this.imageUrls = const [],
   });
 
   final String id;
@@ -142,6 +149,7 @@ class GatheringPost {
   final bool liked;
   final bool loved;
   final bool saved;
+  final List<String> imageUrls;
 
   GatheringPost copyWith({
     PostStatus? status,
@@ -151,6 +159,7 @@ class GatheringPost {
     bool? liked,
     bool? loved,
     bool? saved,
+    List<String>? imageUrls,
   }) {
     return GatheringPost(
       id: id,
@@ -169,6 +178,7 @@ class GatheringPost {
       liked: liked ?? this.liked,
       loved: loved ?? this.loved,
       saved: saved ?? this.saved,
+      imageUrls: imageUrls ?? this.imageUrls,
     );
   }
 }

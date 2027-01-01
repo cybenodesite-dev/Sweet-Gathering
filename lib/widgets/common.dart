@@ -76,12 +76,14 @@ class AvatarBubble extends StatelessWidget {
     this.size = 46,
     this.seed = 0,
     this.ring = true,
+    this.photoUrl = '',
   });
 
   final String name;
   final double size;
   final int seed;
   final bool ring;
+  final String photoUrl;
 
   @override
   Widget build(BuildContext context) {
@@ -115,7 +117,7 @@ class AvatarBubble extends StatelessWidget {
           ],
         ),
         child: ClipOval(
-          child: Image.asset(
+          child: photoUrl.isNotEmpty ? Image.network(photoUrl, fit: BoxFit.cover, cacheWidth: (size * MediaQuery.devicePixelRatioOf(context)).ceil(), errorBuilder: (context,error,stackTrace)=>Image.asset(palette.photoForSeed(seed), fit: BoxFit.cover)) : Image.asset(
             palette.photoForSeed(seed),
             fit: BoxFit.cover,
             alignment: alignments[seed.abs() % alignments.length],
@@ -180,7 +182,7 @@ class MediaArtwork extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            Image.asset(
+            post.imageUrls.isNotEmpty ? Image.network(post.imageUrls.first, fit: BoxFit.cover, cacheWidth: decodeWidth, errorBuilder: (context,error,stackTrace)=>Image.asset(asset, fit: BoxFit.cover, cacheWidth: decodeWidth)) : Image.asset(
               asset,
               fit: BoxFit.cover,
               alignment: Alignment(0, post.colorSeed.isEven ? -0.18 : 0.08),
@@ -576,6 +578,8 @@ class SeasonSelector extends StatelessWidget {
               ),
             ],
           ),
+          const SizedBox(height: 14),
+          ClipRRect(borderRadius: BorderRadius.circular(18), child: Container(height: 150, decoration: BoxDecoration(gradient: LinearGradient(colors:[palette.heroStart,palette.heroEnd],begin:Alignment.topRight,end:Alignment.bottomLeft)), child: Stack(fit:StackFit.expand,children:[SeasonalDecoration(palette:palette,opacity:.95),Align(alignment:Alignment.bottomCenter,child:Padding(padding:const EdgeInsets.all(12),child:Text(season.greeting,style:TextStyle(color:palette.onHero,fontSize:18,fontWeight:FontWeight.w800))))]))),
           const SizedBox(height: 14),
           Wrap(
             spacing: 8,

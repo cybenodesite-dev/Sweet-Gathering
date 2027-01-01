@@ -1,11 +1,15 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../design/design_tokens.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
+import '../services/supabase_storage.dart';
 import '../widgets/common.dart';
 import 'admin_screen.dart';
 import 'profile_media_messages.dart';
+import 'voice_rooms_screen.dart';
 
 class LoginScreen extends StatelessWidget {
   const LoginScreen({super.key, required this.state});
@@ -1440,7 +1444,7 @@ class ProfileScreen extends StatelessWidget {
               Transform.translate(
                 offset: const Offset(0, -42),
                 child: AvatarBubble(
-                    name: user.name, size: 92, seed: user.photoSeed),
+                    name: user.name, size: 92, seed: user.photoSeed, photoUrl: user.photoUrl),
               ),
               Transform.translate(
                 offset: const Offset(0, -30),
@@ -1541,6 +1545,8 @@ class ProfileScreen extends StatelessWidget {
               size: 20, color: palette.primary),
           label: Text('الرسائل (${state.unreadMessages} غير مقروءة)'),
         ),
+        const SizedBox(height: 12),
+        OutlinedButton.icon(onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => VoiceRoomsScreen(state: state))), icon: VectorIcon(GatheringIcon.volume, size: 21, color: palette.primary), label: const Text('الغرف الصوتية')),
         const SizedBox(height: 16),
         if (state.isAdmin)
           FilledButton(
@@ -1556,7 +1562,7 @@ class ProfileScreen extends StatelessWidget {
                 VectorIcon(GatheringIcon.dashboard,
                     size: 22, color: palette.onHero),
                 const SizedBox(width: 9),
-                const Text('فتح لوحة تحكم المدير'),
+                const Text('لوحة التحكم'),
               ],
             ),
           ),
@@ -1727,6 +1733,8 @@ void _openCreatePost(BuildContext context, AppState state) {
   final bodyController = TextEditingController();
   var albumId = state.albums.first.id;
   var mediaKind = 'image';
+  var selectedImages = <XFile>[];
+  var uploading = false;
 
   showModalBottomSheet<void>(
     context: context,
@@ -1824,7 +1832,7 @@ void _openCreatePost(BuildContext context, AppState state) {
                     style: TextStyle(
                         color: palette.ink, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 9),
-                MediaArtwork(
+                selectedImages.isNotEmpty ? ClipRRect(borderRadius: BorderRadius.circular(26), child: Image.file(File(selectedImages.first.path), height: 210, width: double.infinity, fit: BoxFit.cover)) : MediaArtwork(
                   post: GatheringPost(
                     id: 'preview',
                     authorId: state.currentUser!.id,
@@ -1853,11 +1861,12 @@ void _openCreatePost(BuildContext context, AppState state) {
                   color: palette.warning,
                 ),
                 const SizedBox(height: 14),
+                if (selectedImages.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text('اخترت ${selectedImages.length} صورة. هتتضغط قبل الرفع.', style: TextStyle(color: palette.muted))),
                 OutlinedButton(
-                  onPressed: () => showAppMessage(
-                    sheetContext,
-                    'اختيار الملفات الحقيقي سيُفعّل مع Supabase Storage والوسيط.',
-                  ),
+                  onPressed: () async {
+                    final picked = await ImagePicker().pickMultiImage(maxWidth: 1600, maxHeight: 1600, imageQuality: 78, limit: 6);
+                    if (picked.isNotEmpty) setSheetState(() { selectedImages = picked; mediaKind = 'image'; });
+                  },
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 14),
                   ),
@@ -1867,27 +1876,37 @@ void _openCreatePost(BuildContext context, AppState state) {
                       VectorIcon(GatheringIcon.upload,
                           size: 21, color: palette.primary),
                       const SizedBox(width: 9),
-                      const Text('اختيار صورة أو فيديو'),
+                      const Text('اختيار صور من الجهاز'),
                     ],
                   ),
                 ),
                 const SizedBox(height: 16),
                 FilledButton(
-                  onPressed: () {
-                    if (titleController.text.trim().isEmpty ||
-                        bodyController.text.trim().isEmpty) {
-                      showAppMessage(
-                          sheetContext, 'اكتب العنوان ونص المنشور أولًا.');
+                  onPressed: uploading ? null : () async {
+                    if (titleController.text.trim().isEmpty || bodyController.text.trim().isEmpty) {
+                      showAppMessage(sheetContext, 'اكتب العنوان ونص المنشور أولًا.');
                       return;
                     }
-                    state.createPendingPost(
-                      title: titleController.text,
-                      body: bodyController.text,
-                      albumId: albumId,
-                      mediaKind: mediaKind,
-                    );
-                    Navigator.of(sheetContext).pop();
-                    showAppMessage(context, 'تم إرسال المنشور لمراجعة المدير.');
+                    var urls = <String>[];
+                    if (selectedImages.isNotEmpty) {
+                      final storage = SupabaseStorageService();
+                      if (!storage.configured) {
+                        showAppMessage(sheetContext, 'اخترت الصور، لكن Supabase لسه غير مربوط. اربطه الأول عشان الصور تترفع فعليًا.');
+                        return;
+                      }
+                      setSheetState(() => uploading = true);
+                      try {
+                        for (final image in selectedImages) {
+                          urls.add(await storage.uploadImage(file: File(image.path), ownerId: state.currentUser!.id, folder: 'posts'));
+                        }
+                      } catch (_) {
+                        if (sheetContext.mounted) { setSheetState(() => uploading = false); showAppMessage(sheetContext, 'فشل رفع الصور. اتأكد من Supabase والنت وحاول تاني.'); }
+                        return;
+                      }
+                    }
+                    state.createPendingPost(title: titleController.text, body: bodyController.text, albumId: albumId, mediaKind: mediaKind, imageUrls: urls);
+                    if (sheetContext.mounted) Navigator.of(sheetContext).pop();
+                    if (context.mounted) showAppMessage(context, 'تم إرسال المنشور لمراجعة المدير.');
                   },
                   style: FilledButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 15),
@@ -1898,7 +1917,7 @@ void _openCreatePost(BuildContext context, AppState state) {
                       VectorIcon(GatheringIcon.review,
                           size: 21, color: palette.onHero),
                       const SizedBox(width: 9),
-                      const Text('إرسال للمراجعة'),
+                      Text(uploading ? 'جاري رفع الصور…' : 'إرسال للمراجعة'),
                     ],
                   ),
                 ),

@@ -40,10 +40,9 @@ class AppState extends ChangeNotifier {
     unawaited(repository.saveSettings(seasonalMode: mode.name));
   }
 
-  bool get isAdmin => currentUser?.role == UserRole.admin;
+  bool get isAdmin => currentUser?.role == UserRole.admin || isAdminEmail(currentUser?.email);
   bool get canPublish =>
-      currentUser?.role == UserRole.admin ||
-      currentUser?.role == UserRole.publisher;
+      isAdmin || currentUser?.role == UserRole.publisher;
   int get unreadNotifications => notifications.where((n) => !n.read).length;
   List<GatheringPost> get approvedPosts => posts
       .where((p) => p.status == PostStatus.approved)
@@ -228,6 +227,7 @@ class AppState extends ChangeNotifier {
     required String body,
     required String albumId,
     required String mediaKind,
+    List<String> imageUrls = const [],
   }) {
     if (currentUser == null) return;
     final post = GatheringPost(
@@ -244,6 +244,7 @@ class AppState extends ChangeNotifier {
       likes: 0,
       loves: 0,
       comments: const [],
+      imageUrls: imageUrls,
     );
     posts = [post, ...posts];
     notifyListeners();
@@ -331,6 +332,7 @@ class AppState extends ChangeNotifier {
     required int photoSeed,
     required bool isPrivate,
     required Map<String, String> socialLinks,
+    String? photoUrl,
   }) {
     final me = currentUser;
     if (me == null) return;
@@ -340,6 +342,7 @@ class AppState extends ChangeNotifier {
       photoSeed: photoSeed,
       isPrivate: isPrivate,
       socialLinks: socialLinks,
+      photoUrl: photoUrl ?? me.photoUrl,
     );
     currentUser = updated;
     users = users.map((u) => u.id == me.id ? updated : u).toList();
