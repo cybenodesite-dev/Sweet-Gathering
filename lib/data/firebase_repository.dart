@@ -49,17 +49,32 @@ class FirebaseRepository implements GatheringRepository {
 
   @override
   Future<AppUser?> signInWithGoogle() async {
-    await _ensureGoogle();
-    final account = await GoogleSignIn.instance.authenticate();
-    final idToken = account.authentication.idToken;
-    if (idToken == null) {
-      throw StateError('Google لم يرجع رمز دخول. جرّب تاني.');
+    try {
+      await _ensureGoogle();
+      final account = await GoogleSignIn.instance.authenticate();
+      final idToken = account.authentication.idToken;
+      if (idToken == null) {
+        throw StateError('Google لم يرجع رمز دخول. جرّب تاني.');
+      }
+      final credential = GoogleAuthProvider.credential(idToken: idToken);
+      final result = await _auth.signInWithCredential(credential);
+      final user = result.user;
+      if (user == null) throw StateError('تعذر تسجيل الدخول إلى Firebase.');
+      try {
+        return await _upsertProfile(user);
+      } catch (_) {
+        // Authentication succeeded; a profile-node failure must not make the
+        // user appear signed out. Keep the Firebase identity and retry the
+        // profile upsert on the next session restore.
+        final fallback = _fromAuthUser(user, UserRole.member);
+        _cachedUser = fallback;
+        return fallback;
+      }
+    } on FirebaseAuthException catch (e) {
+      throw StateError('فشل تسجيل الدخول (${e.code}). ${e.message ?? ''}'.trim());
+    } on GoogleSignInException catch (e) {
+      throw StateError('فشل دخول Google (${e.code.name}). ${e.description ?? ''}'.trim());
     }
-    final credential = GoogleAuthProvider.credential(idToken: idToken);
-    final result = await _auth.signInWithCredential(credential);
-    final user = result.user;
-    if (user == null) throw StateError('تعذر تسجيل الدخول إلى Firebase.');
-    return _upsertProfile(user);
   }
 
   @override

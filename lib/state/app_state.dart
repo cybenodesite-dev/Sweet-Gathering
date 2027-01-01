@@ -102,7 +102,10 @@ class AppState extends ChangeNotifier {
         await load();
       }
     } catch (e) {
-      authError = 'تعذر تسجيل الدخول بـ Google. اتأكد من النت وحاول تاني.';
+      final detail = e.toString().replaceFirst('Bad state: ', '').trim();
+      authError = detail.isEmpty
+          ? 'تعذر تسجيل الدخول بـ Google. اتأكد من النت وحاول تاني.'
+          : detail;
     } finally {
       signingIn = false;
       loading = false;
