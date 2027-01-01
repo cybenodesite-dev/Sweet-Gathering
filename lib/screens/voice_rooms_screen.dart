@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:agora_rtc_engine/agora_rtc_engine.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_database/firebase_database.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import '../services/app_config.dart';
@@ -50,7 +51,7 @@ class _VoiceRoomsScreenState extends State<VoiceRoomsScreen> {
     }
   }
   Future<void> _joinAgora(String roomId) async {
-    final res = await http.post(Uri.parse(AppConfig.agoraTokenEndpoint), headers: {'Content-Type':'application/json'}, body: jsonEncode({'channel': roomId, 'uid': agoraUid}));
+    final res = await http.post(Uri.parse(AppConfig.agoraTokenEndpoint), headers: {'Content-Type':'application/json','Authorization':'Bearer ${await FirebaseAuth.instance.currentUser?.getIdToken() ?? ''}'}, body: jsonEncode({'channel': roomId, 'uid': agoraUid}));
     if (res.statusCode != 200) throw Exception('token');
     final token = (jsonDecode(res.body) as Map)['token'].toString();
     engine = createAgoraRtcEngine();

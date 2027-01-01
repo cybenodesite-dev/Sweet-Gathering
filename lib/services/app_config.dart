@@ -7,6 +7,7 @@ class AppConfig {
     'SUPABASE_BUCKET',
     defaultValue: 'sweet-gathering-media',
   );
+  static const mediaUploadEndpoint = String.fromEnvironment('MEDIA_UPLOAD_ENDPOINT');
   static const agoraAppId = String.fromEnvironment('AGORA_APP_ID');
   static const agoraTokenEndpoint = String.fromEnvironment('AGORA_TOKEN_ENDPOINT');
   static bool get agoraConfigured => agoraAppId.isNotEmpty && agoraTokenEndpoint.startsWith('https://');

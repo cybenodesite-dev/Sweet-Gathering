@@ -1,6 +1,8 @@
 import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'app_config.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'dart:convert';
 
 class SupabaseStorageService {
   bool get configured => AppConfig.supabaseConfigured;
@@ -9,6 +11,13 @@ class SupabaseStorageService {
     final ext = file.path.split('.').last.toLowerCase();
     final safeExt = ['jpg','jpeg','png','webp'].contains(ext) ? ext : 'jpg';
     final path = '$folder/$ownerId/${DateTime.now().millisecondsSinceEpoch}.$safeExt';
+    final idToken = await FirebaseAuth.instance.currentUser?.getIdToken();
+    if (AppConfig.mediaUploadEndpoint.startsWith('https://') && idToken != null) {
+      final uploadUri = Uri.parse(AppConfig.mediaUploadEndpoint).replace(queryParameters: {'folder': folder, 'ext': safeExt});
+      final uploadRes = await http.post(uploadUri, headers: {'Authorization': 'Bearer $idToken', 'Content-Type': safeExt == 'png' ? 'image/png' : safeExt == 'webp' ? 'image/webp' : 'image/jpeg'}, body: await file.readAsBytes());
+      if (uploadRes.statusCode < 200 || uploadRes.statusCode >= 300) throw Exception('فشل رفع الصورة (${uploadRes.statusCode})');
+      return (jsonDecode(uploadRes.body) as Map)['url'].toString();
+    }
     final base = AppConfig.supabaseUrl.replaceAll(RegExp(r'/$'), '');
     final uri = Uri.parse('$base/storage/v1/object/${AppConfig.supabaseBucket}/$path');
     final res = await http.post(uri, headers: {
