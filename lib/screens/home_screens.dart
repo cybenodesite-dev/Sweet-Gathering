@@ -106,8 +106,7 @@ class LoginScreen extends StatelessWidget {
                         },
                         icon: VectorIcon(GatheringIcon.bell,
                             size: 20,
-                            color:
-                                granted ? palette.success : palette.primary),
+                            color: granted ? palette.success : palette.primary),
                         label: Text(granted
                             ? 'الإشعارات مفعّلة - اضغط للإيقاف'
                             : 'فعّل إشعارات المناسبات والرسائل'),
@@ -192,6 +191,7 @@ class _LoginHero extends StatelessWidget {
           Positioned.fill(
             child: Image.asset(
               palette.heroAsset,
+              cacheWidth: 1080,
               fit: BoxFit.cover,
               alignment: const Alignment(0, -0.12),
               filterQuality: FilterQuality.high,
@@ -201,7 +201,11 @@ class _LoginHero extends StatelessWidget {
             child: DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
-                  colors: [Color(0x26000000), Colors.transparent, Color(0xB8000000)],
+                  colors: [
+                    Color(0x26000000),
+                    Colors.transparent,
+                    Color(0xB8000000)
+                  ],
                   stops: [0, 0.42, 1],
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
@@ -320,9 +324,7 @@ class _LoginFeature extends StatelessWidget {
         const SizedBox(height: 7),
         Text(label,
             style: TextStyle(
-                color: palette.ink,
-                fontSize: 12,
-                fontWeight: FontWeight.w700)),
+                color: palette.ink, fontSize: 12, fontWeight: FontWeight.w700)),
       ],
     );
   }
@@ -350,7 +352,7 @@ class _MainShellState extends State<MainShell> {
         state: state,
         onOpenAlbum: () => setState(() => index = 0),
       ),
-      SavedScreen(state: state),
+      SavedScreen(state: state, onExplore: () => setState(() => index = 0)),
       MessagesScreen(state: state),
       ProfileScreen(state: state),
     ];
@@ -410,9 +412,10 @@ class _MainShellState extends State<MainShell> {
           const SizedBox(width: 8),
         ],
       ),
-      body: AnimatedSwitcher(
-        duration: GatheringTokens.motion(context, GatheringTokens.motionPage),
-        child: GatheringContentWidth(child: KeyedSubtree(key: ValueKey(index), child: pages[index])),
+      // IndexedStack keeps each tab's scroll position and state alive, so
+      // switching tabs no longer throws the user back to the top.
+      body: GatheringContentWidth(
+        child: IndexedStack(index: index, children: pages),
       ),
       floatingActionButton: state.canPublish
           ? FloatingActionButton.extended(
@@ -458,7 +461,8 @@ class _HeaderIconButton extends StatelessWidget {
         style: IconButton.styleFrom(
           backgroundColor: palette.surface,
           side: BorderSide(color: palette.border),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         ),
         icon: Badge(
           isLabelVisible: badge > 0,
@@ -472,7 +476,8 @@ class _HeaderIconButton extends StatelessWidget {
 }
 
 class _GatheringBottomNav extends StatelessWidget {
-  const _GatheringBottomNav({required this.index, required this.onChanged, this.unreadMessages = 0});
+  const _GatheringBottomNav(
+      {required this.index, required this.onChanged, this.unreadMessages = 0});
 
   final int index;
   final ValueChanged<int> onChanged;
@@ -509,48 +514,64 @@ class _GatheringBottomNav extends StatelessWidget {
           children: [
             for (var i = 0; i < items.length; i++)
               Expanded(
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(18),
-                  onTap: () => onChanged(i),
-                  child: AnimatedContainer(
-                    duration: GatheringTokens.motion(context, GatheringTokens.motionStandard),
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    decoration: BoxDecoration(
-                      color: index == i
-                          ? palette.accent.withValues(alpha: 0.20)
-                          : Colors.transparent,
-                      borderRadius: BorderRadius.circular(18),
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Badge(
-                          isLabelVisible: i == 3 && unreadMessages > 0,
-                          label: Text('$unreadMessages'),
-                          backgroundColor: palette.rose,
-                          child: VectorIcon(
-                            items[i].$1,
-                            size: 23,
-                            filled: index == i,
-                            color: index == i
-                                ? palette.primary
-                                : palette.muted,
-                          ),
+                child: Semantics(
+                  container: true,
+                  button: true,
+                  selected: index == i,
+                  label: i == 3 && unreadMessages > 0
+                      ? '${items[i].$2}، $unreadMessages غير مقروءة'
+                      : items[i].$2,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(18),
+                    onTap: () => onChanged(i),
+                    child: ExcludeSemantics(
+                      child: AnimatedContainer(
+                        duration: GatheringTokens.motion(
+                            context, GatheringTokens.motionStandard),
+                        padding: const EdgeInsets.symmetric(vertical: 9),
+                        decoration: BoxDecoration(
+                          color: index == i
+                              ? palette.accent.withValues(alpha: 0.20)
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(18),
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          items[i].$2,
-                          maxLines: 1,
-                          style: TextStyle(
-                            color: index == i
-                                ? palette.onHero
-                                : palette.onHero.withValues(alpha: 0.66),
-                            fontSize: 10.5,
-                            fontWeight:
-                                index == i ? FontWeight.w800 : FontWeight.w600,
-                          ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Badge(
+                              isLabelVisible: i == 3 && unreadMessages > 0,
+                              label: Text('$unreadMessages'),
+                              backgroundColor: palette.rose,
+                              child: VectorIcon(
+                                items[i].$1,
+                                size: 23,
+                                filled: index == i,
+                                color: index == i
+                                    ? palette.primary
+                                    : palette.muted,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              items[i].$2,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                // Labels sit on the light nav surface, so they
+                                // use ink-family colors. onHero (cream) here
+                                // made them nearly invisible in light themes.
+                                color: index == i
+                                    ? palette.primary
+                                    : palette.muted,
+                                fontSize: 11,
+                                fontWeight: index == i
+                                    ? FontWeight.w800
+                                    : FontWeight.w600,
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
                   ),
                 ),
@@ -632,10 +653,17 @@ class FeedScreen extends StatelessWidget {
         ),
         const SizedBox(height: 14),
         if (posts.isEmpty)
-          const EmptyState(
+          EmptyState(
             icon: GatheringIcon.album,
             title: 'لا توجد منشورات هنا بعد',
-            body: 'عند اعتماد منشورات جديدة ستظهر في هذا القسم.',
+            body: state.selectedAlbumId == null
+                ? 'عند اعتماد منشورات جديدة ستظهر في هذا القسم.'
+                : 'الألبوم ده لسه فاضي. شوف كل المنشورات المعتمدة من هنا.',
+            actionLabel:
+                state.selectedAlbumId == null ? null : 'عرض كل المنشورات',
+            onAction: state.selectedAlbumId == null
+                ? null
+                : () => state.selectAlbum(null),
           )
         else
           for (final post in posts) ...[
@@ -668,6 +696,7 @@ class _FeedHero extends StatelessWidget {
           Positioned.fill(
             child: Image.asset(
               palette.heroAsset,
+              cacheWidth: 1080,
               fit: BoxFit.cover,
               alignment: const Alignment(0, -0.20),
               filterQuality: FilterQuality.high,
@@ -839,7 +868,8 @@ class PostCard extends StatelessWidget {
           const SizedBox(height: 7),
           Text(
             post.body,
-            style: TextStyle(color: palette.muted, height: 1.65, fontSize: 14.5),
+            style:
+                TextStyle(color: palette.muted, height: 1.65, fontSize: 14.5),
           ),
           const SizedBox(height: 15),
           Container(
@@ -978,8 +1008,8 @@ void _openComments(BuildContext context, AppState state, GatheringPost post) {
       return AnimatedBuilder(
         animation: state,
         builder: (context, _) {
-          final current =
-              state.posts.firstWhere((p) => p.id == post.id, orElse: () => post);
+          final current = state.posts
+              .firstWhere((p) => p.id == post.id, orElse: () => post);
           return Padding(
             padding: EdgeInsets.fromLTRB(
               18,
@@ -1105,7 +1135,8 @@ void _openComments(BuildContext context, AppState state, GatheringPost post) {
 }
 
 class AlbumsScreen extends StatelessWidget {
-  const AlbumsScreen({super.key, required this.state, required this.onOpenAlbum});
+  const AlbumsScreen(
+      {super.key, required this.state, required this.onOpenAlbum});
 
   final AppState state;
   final VoidCallback onOpenAlbum;
@@ -1126,7 +1157,7 @@ class AlbumsScreen extends StatelessWidget {
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           itemCount: state.albums.length,
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: GatheringTokens.albumColumns(context),
             crossAxisSpacing: 13,
             mainAxisSpacing: 13,
@@ -1218,18 +1249,21 @@ class AlbumsScreen extends StatelessWidget {
 }
 
 class SavedScreen extends StatelessWidget {
-  const SavedScreen({super.key, required this.state});
+  const SavedScreen({super.key, required this.state, this.onExplore});
 
   final AppState state;
+  final VoidCallback? onExplore;
 
   @override
   Widget build(BuildContext context) {
     final posts = state.savedPosts;
     if (posts.isEmpty) {
-      return const EmptyState(
+      return EmptyState(
         icon: GatheringIcon.saved,
         title: 'المحفوظة فاضية',
         body: 'اضغط زر الحفظ على أي منشور وسيظهر هنا عشان ترجعله بسرعة.',
+        actionLabel: onExplore == null ? null : 'تصفح المنشورات',
+        onAction: onExplore,
       );
     }
     return ListView(
@@ -1272,11 +1306,19 @@ class NotificationsScreen extends StatelessWidget {
           subtitle: 'آخر أخبار اللمة والمناسبات',
           icon: GatheringIcon.bell,
           action: TextButton(
-            onPressed: state.markNotificationsRead,
+            onPressed: state.unreadNotifications == 0
+                ? null
+                : state.markNotificationsRead,
             child: const Text('تعليم الكل كمقروء'),
           ),
         ),
         const SizedBox(height: 16),
+        if (state.notifications.isEmpty)
+          const EmptyState(
+            icon: GatheringIcon.bell,
+            title: 'لا توجد إشعارات بعد',
+            body: 'لما يوصلك تعليق أو طلب أو مناسبة جديدة هتلاقيها هنا.',
+          ),
         for (final item in state.notifications) ...[
           Container(
             padding: const EdgeInsets.all(15),
@@ -1311,15 +1353,14 @@ class NotificationsScreen extends StatelessWidget {
                     children: [
                       Text(item.title,
                           style: TextStyle(
-                              color: palette.ink,
-                              fontWeight: FontWeight.w800)),
+                              color: palette.ink, fontWeight: FontWeight.w800)),
                       const SizedBox(height: 4),
                       Text(item.body,
                           style: TextStyle(color: palette.muted, height: 1.5)),
                       const SizedBox(height: 5),
                       Text(item.timeLabel,
-                          style: TextStyle(
-                              color: palette.muted, fontSize: 11.5)),
+                          style:
+                              TextStyle(color: palette.muted, fontSize: 11.5)),
                     ],
                   ),
                 ),
@@ -1380,6 +1421,7 @@ class ProfileScreen extends StatelessWidget {
                     Positioned.fill(
                       child: Image.asset(
                         palette.heroAsset,
+                        cacheWidth: 1080,
                         fit: BoxFit.cover,
                         alignment: const Alignment(0, -0.22),
                       ),
@@ -1389,7 +1431,8 @@ class ProfileScreen extends StatelessWidget {
               ),
               Transform.translate(
                 offset: const Offset(0, -42),
-                child: AvatarBubble(name: user.name, size: 92, seed: user.photoSeed),
+                child: AvatarBubble(
+                    name: user.name, size: 92, seed: user.photoSeed),
               ),
               Transform.translate(
                 offset: const Offset(0, -30),
@@ -1411,8 +1454,8 @@ class ProfileScreen extends StatelessWidget {
                         const SizedBox(height: 12),
                         Text(user.bio,
                             textAlign: TextAlign.center,
-                            style: TextStyle(
-                                color: palette.muted, height: 1.6)),
+                            style:
+                                TextStyle(color: palette.muted, height: 1.6)),
                       ],
                       const SizedBox(height: 20),
                       Container(
@@ -1483,8 +1526,7 @@ class ProfileScreen extends StatelessWidget {
             builder: (_) => Scaffold(
               backgroundColor: Colors.transparent,
               appBar: AppBar(title: const Text('الرسائل')),
-              body: GatheringContentWidth(
-                  child: MessagesScreen(state: state)),
+              body: GatheringContentWidth(child: MessagesScreen(state: state)),
             ),
           )),
           icon: VectorIcon(GatheringIcon.message,
@@ -1586,9 +1628,7 @@ class _ProfileStat extends StatelessWidget {
       children: [
         Text(value,
             style: TextStyle(
-                color: palette.ink,
-                fontSize: 19,
-                fontWeight: FontWeight.w800)),
+                color: palette.ink, fontSize: 19, fontWeight: FontWeight.w800)),
         const SizedBox(height: 3),
         Text(label, style: TextStyle(color: palette.muted, fontSize: 12)),
       ],
@@ -1784,8 +1824,9 @@ void _openCreatePost(BuildContext context, AppState state) {
                         : titleController.text,
                     body: bodyController.text,
                     timeLabel: 'الآن',
-                    mediaLabel:
-                        mediaKind == 'video' ? 'فيديو المناسبة' : 'صورة المناسبة',
+                    mediaLabel: mediaKind == 'video'
+                        ? 'فيديو المناسبة'
+                        : 'صورة المناسبة',
                     mediaKind: mediaKind,
                     colorSeed: state.posts.length,
                     status: PostStatus.pending,
@@ -1836,8 +1877,7 @@ void _openCreatePost(BuildContext context, AppState state) {
                       mediaKind: mediaKind,
                     );
                     Navigator.of(sheetContext).pop();
-                    showAppMessage(
-                        context, 'تم إرسال المنشور لمراجعة المدير.');
+                    showAppMessage(context, 'تم إرسال المنشور لمراجعة المدير.');
                   },
                   style: FilledButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 15),

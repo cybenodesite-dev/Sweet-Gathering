@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../design/seasonal_theme.dart';
@@ -34,14 +33,19 @@ class BrandMark extends StatelessWidget {
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: onDark
-              ? [Colors.white.withValues(alpha: 0.22), Colors.white.withValues(alpha: 0.08)]
+              ? [
+                  Colors.white.withValues(alpha: 0.22),
+                  Colors.white.withValues(alpha: 0.08)
+                ]
               : [palette.primary, palette.primaryDark],
           begin: Alignment.topRight,
           end: Alignment.bottomLeft,
         ),
         borderRadius: BorderRadius.circular(size * 0.34),
         border: Border.all(
-          color: onDark ? Colors.white.withValues(alpha: 0.38) : palette.accent.withValues(alpha: 0.45),
+          color: onDark
+              ? Colors.white.withValues(alpha: 0.38)
+              : palette.accent.withValues(alpha: 0.45),
         ),
         boxShadow: [
           BoxShadow(
@@ -116,6 +120,22 @@ class AvatarBubble extends StatelessWidget {
             fit: BoxFit.cover,
             alignment: alignments[seed.abs() % alignments.length],
             filterQuality: FilterQuality.medium,
+            // Decode near the displayed size: a 46dp avatar must not hold a
+            // full-resolution photograph in memory for every list row.
+            cacheWidth: (size * MediaQuery.devicePixelRatioOf(context)).ceil(),
+            errorBuilder: (context, error, stackTrace) => ColoredBox(
+              color: palette.surfaceSoft,
+              child: Center(
+                child: Text(
+                  name.trim().isEmpty ? '؟' : name.trim()[0],
+                  style: TextStyle(
+                    color: palette.primary,
+                    fontSize: size * 0.42,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ),
           ),
         ),
       ),
@@ -148,6 +168,10 @@ class MediaArtwork extends StatelessWidget {
     final asset = palette.isSeasonal
         ? palette.heroAsset
         : palette.photoForSeed(post.colorSeed);
+    final decodeWidth = (MediaQuery.sizeOf(context).width *
+            MediaQuery.devicePixelRatioOf(context))
+        .round()
+        .clamp(480, 1080);
     return ClipRRect(
       borderRadius: BorderRadius.circular(compact ? 20 : 26),
       child: SizedBox(
@@ -160,7 +184,24 @@ class MediaArtwork extends StatelessWidget {
               asset,
               fit: BoxFit.cover,
               alignment: Alignment(0, post.colorSeed.isEven ? -0.18 : 0.08),
-              filterQuality: FilterQuality.high,
+              filterQuality: FilterQuality.medium,
+              cacheWidth: decodeWidth,
+              errorBuilder: (context, error, stackTrace) => DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [palette.heroStart, palette.heroEnd],
+                    begin: Alignment.topRight,
+                    end: Alignment.bottomLeft,
+                  ),
+                ),
+                child: Center(
+                  child: VectorIcon(
+                    GatheringIcon.image,
+                    size: 44,
+                    color: palette.onHero.withValues(alpha: 0.75),
+                  ),
+                ),
+              ),
             ),
             const DecoratedBox(
               decoration: BoxDecoration(
@@ -189,7 +230,8 @@ class MediaArtwork extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: Colors.black.withValues(alpha: 0.34),
                     shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white.withValues(alpha: 0.72)),
+                    border:
+                        Border.all(color: Colors.white.withValues(alpha: 0.72)),
                   ),
                   child: const VectorIcon(
                     GatheringIcon.play,
@@ -207,11 +249,13 @@ class MediaArtwork extends StatelessWidget {
                 child: Align(
                   alignment: Alignment.centerRight,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                     decoration: BoxDecoration(
                       color: Colors.black.withValues(alpha: 0.38),
                       borderRadius: BorderRadius.circular(999),
-                      border: Border.all(color: Colors.white.withValues(alpha: 0.28)),
+                      border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.28)),
                     ),
                     child: Text(
                       post.mediaLabel,
@@ -401,7 +445,8 @@ class RolePill extends StatelessWidget {
       UserRole.member => palette.primary,
       UserRole.visitor => palette.muted,
     };
-    return StatusPill(label: role.label, icon: GatheringIcon.role, color: color);
+    return StatusPill(
+        label: role.label, icon: GatheringIcon.role, color: color);
   }
 }
 
@@ -411,11 +456,17 @@ class EmptyState extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.body,
+    this.actionLabel,
+    this.onAction,
   });
 
   final GatheringIcon icon;
   final String title;
   final String body;
+
+  /// Optional recovery/next step so an empty screen is never a dead end.
+  final String? actionLabel;
+  final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) {
@@ -451,6 +502,17 @@ class EmptyState extends StatelessWidget {
             Text(body,
                 textAlign: TextAlign.center,
                 style: TextStyle(color: palette.muted, height: 1.55)),
+            if (actionLabel != null && onAction != null) ...[
+              const SizedBox(height: 18),
+              FilledButton(
+                onPressed: onAction,
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(0, 48),
+                  padding: const EdgeInsets.symmetric(horizontal: 22),
+                ),
+                child: Text(actionLabel!),
+              ),
+            ],
           ],
         ),
       ),
@@ -542,7 +604,8 @@ class SeasonSelector extends StatelessWidget {
             const SizedBox(height: 10),
             Text(
               'التلقائي يعتمد على التاريخ الهجري التقريبي. عند اختلاف رؤية الهلال اختر الثيم يدويًا.',
-              style: TextStyle(color: palette.muted, fontSize: 12.5, height: 1.5),
+              style:
+                  TextStyle(color: palette.muted, fontSize: 12.5, height: 1.5),
             ),
           ],
         ],
@@ -553,12 +616,17 @@ class SeasonSelector extends StatelessWidget {
 
 void showAppMessage(BuildContext context, String message) {
   final palette = context.palette;
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(
-      content: Text(message),
-      behavior: SnackBarBehavior.floating,
-      backgroundColor: palette.primaryDark,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-    ),
-  );
+  // Replace any queued message instead of stacking stale confirmations
+  // behind rapid taps (like/love/save).
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Text(message),
+        duration: const Duration(milliseconds: 2600),
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: palette.primaryDark,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      ),
+    );
 }

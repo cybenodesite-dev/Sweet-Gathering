@@ -84,7 +84,8 @@ class _AdminScreenState extends State<AdminScreen> {
                           borderRadius: BorderRadius.circular(17),
                           onTap: () => setState(() => tab = i),
                           child: AnimatedContainer(
-                            duration: GatheringTokens.motion(context, GatheringTokens.motionStandard),
+                            duration: GatheringTokens.motion(
+                                context, GatheringTokens.motionStandard),
                             padding: const EdgeInsets.symmetric(vertical: 9),
                             decoration: BoxDecoration(
                               color: tab == i
@@ -111,7 +112,8 @@ class _AdminScreenState extends State<AdminScreen> {
                                   style: TextStyle(
                                     color: tab == i
                                         ? palette.onHero
-                                        : palette.onHero.withValues(alpha: 0.68),
+                                        : palette.onHero
+                                            .withValues(alpha: 0.68),
                                     fontSize: 10.5,
                                     fontWeight: tab == i
                                         ? FontWeight.w800
@@ -129,8 +131,11 @@ class _AdminScreenState extends State<AdminScreen> {
             ),
             Expanded(
               child: AnimatedSwitcher(
-                duration: GatheringTokens.motion(context, GatheringTokens.motionStandard),
-                child: GatheringContentWidth(maxWidth: GatheringTokens.adminMaxWidth, child: KeyedSubtree(key: ValueKey(tab), child: pages[tab])),
+                duration: GatheringTokens.motion(
+                    context, GatheringTokens.motionStandard),
+                child: GatheringContentWidth(
+                    maxWidth: GatheringTokens.adminMaxWidth,
+                    child: KeyedSubtree(key: ValueKey(tab), child: pages[tab])),
               ),
             ),
           ],
@@ -153,12 +158,32 @@ class _OverviewTab extends StatelessWidget {
     final publishers =
         state.users.where((u) => u.role == UserRole.publisher).length;
     final stats = <(String, String, GatheringIcon, Color)>[
-      ('المستخدمون', '${state.users.length}', GatheringIcon.users, palette.primary),
+      (
+        'المستخدمون',
+        '${state.users.length}',
+        GatheringIcon.users,
+        palette.primary
+      ),
       ('الناشرون', '$publishers', GatheringIcon.role, palette.success),
       ('منشورات معتمدة', '$approved', GatheringIcon.approved, palette.rose),
-      ('بانتظار المراجعة', '${state.pendingPosts.length}', GatheringIcon.pending, palette.warning),
-      ('طلبات نشر', '${state.pendingRequests.length}', GatheringIcon.request, palette.accent),
-      ('الألبومات', '${state.albums.length}', GatheringIcon.album, palette.primary),
+      (
+        'بانتظار المراجعة',
+        '${state.pendingPosts.length}',
+        GatheringIcon.pending,
+        palette.warning
+      ),
+      (
+        'طلبات نشر',
+        '${state.pendingRequests.length}',
+        GatheringIcon.request,
+        palette.accent
+      ),
+      (
+        'الألبومات',
+        '${state.albums.length}',
+        GatheringIcon.album,
+        palette.primary
+      ),
     ];
 
     return ListView(
@@ -184,7 +209,10 @@ class _OverviewTab extends StatelessWidget {
           child: Stack(
             children: [
               Positioned.fill(
-                child: Image.asset(palette.heroAsset, fit: BoxFit.cover, alignment: const Alignment(0, -0.18)),
+                child: Image.asset(palette.heroAsset,
+                    cacheWidth: 1080,
+                    fit: BoxFit.cover,
+                    alignment: const Alignment(0, -0.18)),
               ),
               const Positioned.fill(
                 child: DecoratedBox(
@@ -238,7 +266,7 @@ class _OverviewTab extends StatelessWidget {
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           itemCount: stats.length,
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: GatheringTokens.adminStatColumns(context),
             crossAxisSpacing: 12,
             mainAxisSpacing: 12,
@@ -267,8 +295,8 @@ class _OverviewTab extends StatelessWidget {
                         bottomLeft: const Radius.circular(13),
                         bottomRight: const Radius.circular(13),
                       ),
-                      border: Border.all(
-                          color: stat.$4.withValues(alpha: 0.28)),
+                      border:
+                          Border.all(color: stat.$4.withValues(alpha: 0.28)),
                     ),
                     child: VectorIcon(stat.$3, size: 23, color: stat.$4),
                   ),
@@ -513,7 +541,8 @@ class _ReviewTab extends StatelessWidget {
               const SizedBox(height: 6),
               Row(
                 children: [
-                  AvatarBubble(name: author.name, size: 30, seed: post.colorSeed),
+                  AvatarBubble(
+                      name: author.name, size: 30, seed: post.colorSeed),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -620,12 +649,10 @@ class _UsersTab extends StatelessWidget {
                   children: [
                     Text(user.name,
                         style: TextStyle(
-                            color: palette.ink,
-                            fontWeight: FontWeight.w800)),
+                            color: palette.ink, fontWeight: FontWeight.w800)),
                     const SizedBox(height: 3),
                     Text('@${user.username}',
-                        style:
-                            TextStyle(color: palette.muted, fontSize: 12.5)),
+                        style: TextStyle(color: palette.muted, fontSize: 12.5)),
                     const SizedBox(height: 7),
                     RolePill(role: user.role),
                   ],

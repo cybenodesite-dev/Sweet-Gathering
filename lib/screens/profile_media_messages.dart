@@ -15,7 +15,8 @@ import 'admin_screen.dart';
 /// RTDB `group-afc70-default-rtdb` for profiles/follows/messages, and the
 /// Cloudflare Worker for signed media URLs, push tokens and moderation.
 class UserProfileScreen extends StatefulWidget {
-  const UserProfileScreen({super.key, required this.state, required this.userId});
+  const UserProfileScreen(
+      {super.key, required this.state, required this.userId});
 
   final AppState state;
   final String userId;
@@ -69,8 +70,8 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                               : 'تم إلغاء حظر ${user.name}.');
                     } else if (value == 'report') {
                       state.reportUser(user.id);
-                      showAppMessage(context,
-                          'تم إرسال البلاغ إلى المدير للمراجعة.');
+                      showAppMessage(
+                          context, 'تم إرسال البلاغ إلى المدير للمراجعة.');
                     }
                   },
                   itemBuilder: (_) => [
@@ -196,8 +197,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                         child: OutlinedButton.icon(
                           onPressed: () => Navigator.of(context).push(
                             MaterialPageRoute(
-                                builder: (_) =>
-                                    SettingsScreen(state: state)),
+                                builder: (_) => SettingsScreen(state: state)),
                           ),
                           icon: VectorIcon(GatheringIcon.settings,
                               size: 19, color: palette.primary),
@@ -211,11 +211,10 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                     children: [
                       Expanded(
                         child: FilledButton.icon(
-                          onPressed:
-                              state.currentUser?.role == UserRole.visitor
-                                  ? () => showAppMessage(context,
-                                      'سجّل الدخول بجوجل عشان تتابع الأعضاء.')
-                                  : () => state.toggleFollow(user),
+                          onPressed: state.currentUser?.role == UserRole.visitor
+                              ? () => showAppMessage(context,
+                                  'سجّل الدخول بجوجل عشان تتابع الأعضاء.')
+                              : () => state.toggleFollow(user),
                           icon: VectorIcon(GatheringIcon.follow,
                               size: 19, color: palette.onHero),
                           label: Text(user.isFollowing ? 'تتابع' : 'متابعة'),
@@ -225,8 +224,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                       Expanded(
                         child: OutlinedButton.icon(
                           onPressed: () {
-                            if (state.currentUser?.role ==
-                                UserRole.visitor) {
+                            if (state.currentUser?.role == UserRole.visitor) {
                               showAppMessage(context,
                                   'سجّل الدخول بجوجل عشان تبعت رسالة.');
                               return;
@@ -303,7 +301,10 @@ class _ProfileCover extends StatelessWidget {
       child: Stack(
         children: [
           Positioned.fill(
-            child: Image.asset(palette.heroAsset, fit: BoxFit.cover, alignment: const Alignment(0, -0.18)),
+            child: Image.asset(palette.heroAsset,
+                cacheWidth: 1080,
+                fit: BoxFit.cover,
+                alignment: const Alignment(0, -0.18)),
           ),
           const Positioned.fill(
             child: DecoratedBox(
@@ -332,8 +333,8 @@ class _ProfileCover extends StatelessWidget {
                 ),
                 Text(
                   palette.season.greeting,
-                  style: TextStyle(
-                      color: palette.onHero.withValues(alpha: 0.82)),
+                  style:
+                      TextStyle(color: palette.onHero.withValues(alpha: 0.82)),
                 ),
               ],
             ),
@@ -722,8 +723,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       decoration: BoxDecoration(
                         color: palette.primary,
                         shape: BoxShape.circle,
-                        border:
-                            Border.all(color: palette.surface, width: 3),
+                        border: Border.all(color: palette.surface, width: 3),
                       ),
                       child: VectorIcon(GatheringIcon.camera,
                           size: 20, color: palette.onHero),
@@ -959,8 +959,7 @@ class SettingsScreen extends StatelessWidget {
                             size: 20, color: palette.muted),
                         onTap: () => Navigator.of(context).push(
                           MaterialPageRoute(
-                              builder: (_) =>
-                                  EditProfileScreen(state: state)),
+                              builder: (_) => EditProfileScreen(state: state)),
                         ),
                       ),
                       const Divider(height: 1),
@@ -968,14 +967,13 @@ class SettingsScreen extends StatelessWidget {
                         leading: VectorIcon(GatheringIcon.message,
                             size: 23, color: palette.primary),
                         title: const Text('الرسائل'),
-                        subtitle: Text(
-                            '${state.unreadMessages} رسالة غير مقروءة'),
+                        subtitle:
+                            Text('${state.unreadMessages} رسالة غير مقروءة'),
                         trailing: VectorIcon(GatheringIcon.chevron,
                             size: 20, color: palette.muted),
                         onTap: () => Navigator.of(context).push(
                           MaterialPageRoute(
-                              builder: (_) =>
-                                  MessagesScreen(state: state)),
+                              builder: (_) => MessagesScreen(state: state)),
                         ),
                       ),
                       if (state.isAdmin) ...[
@@ -1019,8 +1017,8 @@ class SettingsScreen extends StatelessWidget {
       builder: (dialogContext) {
         final palette = dialogContext.palette;
         return AlertDialog(
-          icon: VectorIcon(GatheringIcon.bell,
-              size: 42, color: palette.primary),
+          icon:
+              VectorIcon(GatheringIcon.bell, size: 42, color: palette.primary),
           title: const Text('السماح بالإشعارات؟'),
           content: const Text(
             'هنبعتلك تنبيهات المنشورات الجديدة والتعليقات والرسائل وطلبات النشر. تقدر توقفها في أي وقت من الإعدادات.',
@@ -1348,9 +1346,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
                                 width: 2),
                           ),
                           child: VectorIcon(
-                            playing
-                                ? GatheringIcon.pause
-                                : GatheringIcon.play,
+                            playing ? GatheringIcon.pause : GatheringIcon.play,
                             size: 48,
                             color: palette.onHero,
                             filled: true,
@@ -1378,8 +1374,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
                           min: 0,
                           max: totalSeconds.toDouble(),
                           activeColor: palette.accent,
-                          inactiveColor:
-                              palette.onHero.withValues(alpha: 0.35),
+                          inactiveColor: palette.onHero.withValues(alpha: 0.35),
                           onChanged: (value) =>
                               setState(() => position = value),
                         ),
@@ -1392,13 +1387,10 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
                             const Spacer(),
                             IconButton(
                               tooltip: muted ? 'تشغيل الصوت' : 'كتم الصوت',
-                              onPressed: () =>
-                                  setState(() => muted = !muted),
+                              onPressed: () => setState(() => muted = !muted),
                               icon: VectorIcon(GatheringIcon.volume,
                                   size: 24,
-                                  color: muted
-                                      ? palette.rose
-                                      : palette.onHero),
+                                  color: muted ? palette.rose : palette.onHero),
                             ),
                             PopupMenuButton<double>(
                               tooltip: 'سرعة التشغيل',
@@ -1414,8 +1406,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
                                 padding:
                                     const EdgeInsets.symmetric(horizontal: 8),
                                 child: Text('${speed}x',
-                                    style:
-                                        TextStyle(color: palette.onHero)),
+                                    style: TextStyle(color: palette.onHero)),
                               ),
                             ),
                             PopupMenuButton<String>(
@@ -1438,8 +1429,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
                                 padding:
                                     const EdgeInsets.symmetric(horizontal: 8),
                                 child: Text('الجودة',
-                                    style:
-                                        TextStyle(color: palette.onHero)),
+                                    style: TextStyle(color: palette.onHero)),
                               ),
                             ),
                             IconButton(
@@ -1475,8 +1465,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
                             fontWeight: FontWeight.w800)),
                     const SizedBox(height: 7),
                     Text(widget.post.body,
-                        style:
-                            TextStyle(color: palette.muted, height: 1.65)),
+                        style: TextStyle(color: palette.muted, height: 1.65)),
                     const SizedBox(height: 14),
                     Wrap(
                       spacing: 8,
@@ -1612,10 +1601,9 @@ class _ConversationTile extends StatelessWidget {
     return Card(
       margin: const EdgeInsets.only(bottom: 11),
       child: ListTile(
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-        leading: AvatarBubble(
-            name: person.name, size: 56, seed: person.photoSeed),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+        leading:
+            AvatarBubble(name: person.name, size: 56, seed: person.photoSeed),
         title: Row(
           children: [
             Expanded(
@@ -1642,13 +1630,11 @@ class _ConversationTile extends StatelessWidget {
                 label: Text('${conversation.unread}'),
                 backgroundColor: palette.rose,
               )
-            : VectorIcon(GatheringIcon.chevron,
-                size: 20, color: palette.muted),
+            : VectorIcon(GatheringIcon.chevron, size: 20, color: palette.muted),
         onTap: () {
           state.markConversationRead(person.id);
           Navigator.of(context).push(MaterialPageRoute(
-            builder: (_) =>
-                ChatScreen(state: state, participantId: person.id),
+            builder: (_) => ChatScreen(state: state, participantId: person.id),
           ));
         },
       ),
@@ -1716,8 +1702,8 @@ class _ChatScreenState extends State<ChatScreen> {
                           style: const TextStyle(
                               fontSize: 16, fontWeight: FontWeight.w800)),
                       Text(person.role.label,
-                          style: TextStyle(
-                              color: palette.muted, fontSize: 11.5)),
+                          style:
+                              TextStyle(color: palette.muted, fontSize: 11.5)),
                     ],
                   ),
                 ],
@@ -1787,24 +1773,20 @@ class _ChatScreenState extends State<ChatScreen> {
                                       MediaQuery.sizeOf(context).width * 0.78,
                                 ),
                                 margin: const EdgeInsets.only(bottom: 10),
-                                padding: const EdgeInsets.fromLTRB(
-                                    15, 11, 15, 9),
+                                padding:
+                                    const EdgeInsets.fromLTRB(15, 11, 15, 9),
                                 decoration: BoxDecoration(
-                                  color: mine
-                                      ? palette.primary
-                                      : palette.surface,
+                                  color:
+                                      mine ? palette.primary : palette.surface,
                                   borderRadius: BorderRadius.only(
                                     topLeft: const Radius.circular(22),
                                     topRight: const Radius.circular(22),
-                                    bottomLeft:
-                                        Radius.circular(mine ? 6 : 22),
-                                    bottomRight:
-                                        Radius.circular(mine ? 22 : 6),
+                                    bottomLeft: Radius.circular(mine ? 6 : 22),
+                                    bottomRight: Radius.circular(mine ? 22 : 6),
                                   ),
                                   border: Border.all(
-                                    color: mine
-                                        ? palette.primary
-                                        : palette.border,
+                                    color:
+                                        mine ? palette.primary : palette.border,
                                   ),
                                 ),
                                 child: Column(
@@ -1813,9 +1795,8 @@ class _ChatScreenState extends State<ChatScreen> {
                                     Text(
                                       message.text,
                                       style: TextStyle(
-                                        color: mine
-                                            ? palette.onHero
-                                            : palette.ink,
+                                        color:
+                                            mine ? palette.onHero : palette.ink,
                                         height: 1.55,
                                       ),
                                     ),
@@ -1836,16 +1817,14 @@ class _ChatScreenState extends State<ChatScreen> {
                                         if (mine) ...[
                                           const SizedBox(width: 5),
                                           VectorIcon(
-                                            message.status ==
-                                                    MessageStatus.read
+                                            message.status == MessageStatus.read
                                                 ? GatheringIcon.approved
                                                 : GatheringIcon.check,
                                             size: 15,
                                             color: palette.accent,
                                           ),
                                           Text(
-                                            message.status ==
-                                                    MessageStatus.read
+                                            message.status == MessageStatus.read
                                                 ? 'مقروءة'
                                                 : 'تم الإرسال',
                                             style: TextStyle(
@@ -1927,8 +1906,8 @@ class _ChatScreenState extends State<ChatScreen> {
       if (scrollController.hasClients) {
         scrollController.animateTo(
           scrollController.position.maxScrollExtent + 120,
-          duration: GatheringTokens.motion(
-              context, GatheringTokens.motionStandard),
+          duration:
+              GatheringTokens.motion(context, GatheringTokens.motionStandard),
           curve: GatheringTokens.motionCurve,
         );
       }

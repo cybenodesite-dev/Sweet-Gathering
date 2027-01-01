@@ -31,8 +31,8 @@ android {
             // TODO: Add a real release signing config before publishing.
             // Debug signing keeps the first review APK installable.
             signingConfig = signingConfigs.debug
-            minifyEnabled = false
-            shrinkResources = false
+            minifyEnabled = true
+            shrinkResources = true
         }
     }
 }
