@@ -4,7 +4,7 @@
 
 ## الحالة الحالية
 
-هذه نسخة مراجعة أولى تعمل بوضع **Demo محلي كامل** للتجربة والصور:
+نسخة v0.3.0 مربوطة فعليًا بـ **Firebase Auth + Realtime Database** (مشروع `group-afc70`) مع محتوى احتياطي مدمج عند غياب الشبكة:
 
 - الرئيسية والمنشورات والصفحات/الألبومات.
 - تسجيل دخول Google تجريبي وتصفح كزائر.
@@ -20,7 +20,7 @@
 - رسائل داخل التطبيق للمستخدمين المسجلين مع قراءة وحظر وإبلاغ، وإنشاء منشور بمعاينة وحالة مراجعة.
 - نظام التصميم والحركة والحالات والافتراضات في `docs/DESIGN_SYSTEM.md`.
 
-> مشروع Firebase المحدد هو `group-afc70` وقاعدة Realtime Database هي `group-afc70-default-rtdb`. الربط الفعلي غير مكتمل حتى يتوفر `google-services.json` وإعدادات Google/SHA. لا توجد مفاتيح أو أسرار حقيقية في المشروع.
+> مشروع Firebase هو `group-afc70` وقاعدة Realtime Database هي `group-afc70-default-rtdb`. `google-services.json` موجود محليًا ومستثنى من Git. قبل التجربة على جهاز: انشر `firebase/database.rules.json`، وأضف بصمات SHA الموثقة في `docs/STATUS_REPORT.md`، وعيّن دور المدير من Firebase Console.
 
 ## القرار المعماري: هل نحتاج سيرفر/رابط وسيط؟
 

@@ -2,7 +2,7 @@ import '../models/models.dart';
 
 /// Data boundary for the app.
 ///
-/// The first review build uses [DemoRepository]. Mahmoud selected Firebase
+/// Production uses FirebaseRepository; [DemoRepository] remains for tests/offline fallback. Mahmoud selected Firebase
 /// project `group-afc70` with Realtime Database `group-afc70-default-rtdb`.
 /// Implement this same interface with Firebase Auth + Realtime Database
 /// (Firestore is not assumed enabled), and call the Cloudflare Worker for every
@@ -12,18 +12,80 @@ import '../models/models.dart';
 /// Never put a Telegram bot token, Supabase service-role key, Firebase
 /// service-account key or any other secret inside the APK.
 abstract interface class GatheringRepository {
-  Future<AppUser?> signInWithGoogleDemo();
+  bool get isDemo;
+  Future<AppUser?> signInWithGoogle();
+  Future<AppUser?> restoreSession();
+  Future<void> signOut();
   Future<List<AppUser>> loadUsers();
   Future<List<Album>> loadAlbums();
   Future<List<GatheringPost>> loadPosts();
   Future<List<PublisherRequest>> loadPublisherRequests();
   Future<List<AppNotification>> loadNotifications();
   Future<List<Conversation>> loadConversations();
+  Future<void> saveReaction(GatheringPost post);
+  Future<void> saveSaved(GatheringPost post);
+  Future<void> addComment(GatheringPost post, PostComment comment);
+  Future<void> saveFollow(AppUser user);
+  Future<void> createPublisherRequest(PublisherRequest request);
+  Future<void> createPost(GatheringPost post);
+  Future<void> reviewPost(GatheringPost post);
+  Future<void> reviewRequest(PublisherRequest request);
+  Future<void> setUserRole(AppUser user);
+  Future<void> markNotificationsRead();
+  Future<void> updateProfile(AppUser user);
+  Future<void> sendMessage(String participantId, ChatMessage message);
+  Future<void> markConversationRead(String participantId);
+  Future<void> saveBlock(String userId, bool blocked);
+  Future<void> reportUser(String userId);
+  Future<void> saveSettings({String? seasonalMode, bool? notificationsEnabled});
 }
 
 class DemoRepository implements GatheringRepository {
   @override
-  Future<AppUser?> signInWithGoogleDemo() async => demoUsers.first;
+  bool get isDemo => true;
+
+  @override
+  Future<AppUser?> signInWithGoogle() async => demoUsers.first;
+
+  @override
+  Future<AppUser?> restoreSession() async => null;
+
+  @override
+  Future<void> signOut() async {}
+
+  @override
+  Future<void> saveReaction(GatheringPost post) async {}
+  @override
+  Future<void> saveSaved(GatheringPost post) async {}
+  @override
+  Future<void> addComment(GatheringPost post, PostComment comment) async {}
+  @override
+  Future<void> saveFollow(AppUser user) async {}
+  @override
+  Future<void> createPublisherRequest(PublisherRequest request) async {}
+  @override
+  Future<void> createPost(GatheringPost post) async {}
+  @override
+  Future<void> reviewPost(GatheringPost post) async {}
+  @override
+  Future<void> reviewRequest(PublisherRequest request) async {}
+  @override
+  Future<void> setUserRole(AppUser user) async {}
+  @override
+  Future<void> markNotificationsRead() async {}
+  @override
+  Future<void> updateProfile(AppUser user) async {}
+  @override
+  Future<void> sendMessage(String participantId, ChatMessage message) async {}
+  @override
+  Future<void> markConversationRead(String participantId) async {}
+  @override
+  Future<void> saveBlock(String userId, bool blocked) async {}
+  @override
+  Future<void> reportUser(String userId) async {}
+  @override
+  Future<void> saveSettings(
+      {String? seasonalMode, bool? notificationsEnabled}) async {}
 
   @override
   Future<List<AppUser>> loadUsers() async => List.of(demoUsers);

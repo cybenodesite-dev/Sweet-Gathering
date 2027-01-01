@@ -1,15 +1,27 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'package:firebase_core/firebase_core.dart';
+
+import 'data/firebase_repository.dart';
 import 'data/repository.dart';
 import 'design/seasonal_theme.dart';
 import 'screens/home_screens.dart';
 import 'state/app_state.dart';
 import 'widgets/common.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(SweetGatheringApp(state: AppState(DemoRepository())));
+  GatheringRepository repository;
+  try {
+    await Firebase.initializeApp();
+    repository = FirebaseRepository();
+  } catch (_) {
+    // Safe fallback: the app still opens with bundled content if Firebase
+    // configuration is unavailable on this device/build.
+    repository = DemoRepository();
+  }
+  runApp(SweetGatheringApp(state: AppState(repository)));
 }
 
 class SweetGatheringApp extends StatefulWidget {

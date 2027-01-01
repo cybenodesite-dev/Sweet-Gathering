@@ -55,7 +55,7 @@ class LoginScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 20),
                   FilledButton(
-                    onPressed: state.signInDemo,
+                    onPressed: state.signingIn ? null : state.signInWithGoogle,
                     style: FilledButton.styleFrom(
                       backgroundColor: palette.primaryDark,
                       foregroundColor: palette.onHero,
@@ -67,10 +67,18 @@ class LoginScreen extends StatelessWidget {
                         VectorIcon(GatheringIcon.google,
                             size: 22, color: palette.accent),
                         const SizedBox(width: 10),
-                        const Text('المتابعة باستخدام Google'),
+                        Text(state.signingIn ? 'جارٍ تسجيل الدخول…' : 'المتابعة باستخدام Google'),
                       ],
                     ),
                   ),
+                  if (state.authError != null) ...[
+                    const SizedBox(height: 11),
+                    Text(
+                      state.authError!,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: palette.danger, height: 1.5),
+                    ),
+                  ],
                   const SizedBox(height: 11),
                   OutlinedButton(
                     onPressed: state.continueAsVisitor,
@@ -132,7 +140,7 @@ class LoginScreen extends StatelessWidget {
                         const SizedBox(width: 9),
                         Expanded(
                           child: Text(
-                            'وضع تجريبي للمراجعة. ربط Google وFirebase الفعلي ينتظر إعداد مشروع group-afc70.',
+                            state.isDemo ? 'وضع احتياطي دون اتصال. سجّل دخولك لما النت يرجع.' : 'دخول آمن بحساب Google، ومنشورات الناشرين بتظهر بعد مراجعة المدير.',
                             style: TextStyle(
                               color: palette.muted,
                               fontSize: 12.5,
@@ -1575,6 +1583,7 @@ class ProfileScreen extends StatelessWidget {
             style: TextStyle(color: palette.muted),
           ),
         ],
+        if (state.isDemo) ...[
         const SizedBox(height: 22),
         SectionTitle(
           title: 'معاينة الأدوار التجريبية',
@@ -1594,6 +1603,7 @@ class ProfileScreen extends StatelessWidget {
               ),
           ],
         ),
+        ],
         const SizedBox(height: 24),
         OutlinedButton(
           onPressed: state.signOut,

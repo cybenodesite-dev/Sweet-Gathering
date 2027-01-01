@@ -1,5 +1,7 @@
 allprojects {
     repositories {
+        def localMaven = file('/home/hatch/workspace/.toolchains/local-maven')
+        if (localMaven.exists()) maven { url = uri(localMaven) }
         google()
         mavenCentral()
     }

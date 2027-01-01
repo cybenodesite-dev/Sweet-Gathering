@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../data/repository.dart';
@@ -25,6 +27,9 @@ class AppState extends ChangeNotifier {
   final Set<String> reportedUserIds = {};
   String? selectedAlbumId;
   SeasonalMode seasonalMode = SeasonalMode.auto;
+  bool signingIn = false;
+  String? authError;
+  bool get isDemo => repository.isDemo;
 
   GatheringSeason get season => resolveSeason(seasonalMode);
   GatheringPalette get palette => GatheringPalette.ofSeason(season);
@@ -32,6 +37,7 @@ class AppState extends ChangeNotifier {
   void setSeasonalMode(SeasonalMode mode) {
     seasonalMode = mode;
     notifyListeners();
+    unawaited(repository.saveSettings(seasonalMode: mode.name));
   }
 
   bool get isAdmin => currentUser?.role == UserRole.admin;
@@ -51,12 +57,24 @@ class AppState extends ChangeNotifier {
       requests.where((r) => r.status == RequestStatus.pending).toList();
 
   Future<void> load() async {
+    try {
+      final restored = await repository.restoreSession();
+      if (restored != null) {
+        currentUser = restored;
+        signedIn = true;
+      }
+    } catch (_) {
+      // A failed restore must never block the login screen.
+    }
     users = await repository.loadUsers();
     albums = await repository.loadAlbums();
     posts = await repository.loadPosts();
     requests = await repository.loadPublisherRequests();
     notifications = await repository.loadNotifications();
     conversations = await repository.loadConversations();
+    if (currentUser != null && !users.any((u) => u.id == currentUser!.id)) {
+      users = [currentUser!, ...users];
+    }
     loading = false;
     notifyListeners();
   }
@@ -67,10 +85,30 @@ class AppState extends ChangeNotifier {
   Album albumById(String id) =>
       albums.firstWhere((a) => a.id == id, orElse: () => albums.first);
 
-  Future<void> signInDemo() async {
-    currentUser = await repository.signInWithGoogleDemo();
-    signedIn = true;
+  Future<void> signInDemo() => signInWithGoogle();
+
+  Future<void> signInWithGoogle() async {
+    if (signingIn) return;
+    signingIn = true;
+    authError = null;
     notifyListeners();
+    try {
+      currentUser = await repository.signInWithGoogle();
+      signedIn = currentUser != null;
+      if (signedIn) {
+        // Reload so role, follows, saved posts and conversations reflect
+        // the signed-in account instead of the visitor snapshot.
+        loading = true;
+        notifyListeners();
+        await load();
+      }
+    } catch (e) {
+      authError = 'تعذر تسجيل الدخول بـ Google. اتأكد من النت وحاول تاني.';
+    } finally {
+      signingIn = false;
+      loading = false;
+      notifyListeners();
+    }
   }
 
   void continueAsVisitor() {
@@ -91,6 +129,7 @@ class AppState extends ChangeNotifier {
     signedIn = false;
     currentUser = null;
     notifyListeners();
+    unawaited(repository.signOut());
   }
 
   /// Demo-only helper so Mahmoud can preview every role from one APK.
@@ -125,61 +164,63 @@ class AppState extends ChangeNotifier {
   }
 
   void toggleLike(GatheringPost post) {
-    _replacePost(post.copyWith(
+    final updated = post.copyWith(
       liked: !post.liked,
       likes: post.likes + (post.liked ? -1 : 1),
-    ));
+    );
+    _replacePost(updated);
+    unawaited(repository.saveReaction(updated));
   }
 
   void toggleLove(GatheringPost post) {
-    _replacePost(post.copyWith(
+    final updated = post.copyWith(
       loved: !post.loved,
       loves: post.loves + (post.loved ? -1 : 1),
-    ));
+    );
+    _replacePost(updated);
+    unawaited(repository.saveReaction(updated));
   }
 
   void toggleSaved(GatheringPost post) {
-    _replacePost(post.copyWith(saved: !post.saved));
+    final updated = post.copyWith(saved: !post.saved);
+    _replacePost(updated);
+    unawaited(repository.saveSaved(updated));
   }
 
   void addComment(GatheringPost post, String text) {
     final trimmed = text.trim();
     if (trimmed.isEmpty || currentUser == null) return;
-    _replacePost(post.copyWith(comments: [
-      ...post.comments,
-      PostComment(
-        id: 'c${DateTime.now().millisecondsSinceEpoch}',
-        author: currentUser!.name,
-        text: trimmed,
-        timeLabel: 'الآن',
-      ),
-    ]));
+    final comment = PostComment(
+      id: 'c${DateTime.now().millisecondsSinceEpoch}',
+      author: currentUser!.name,
+      text: trimmed,
+      timeLabel: 'الآن',
+    );
+    _replacePost(post.copyWith(comments: [...post.comments, comment]));
+    unawaited(repository.addComment(post, comment));
   }
 
   void toggleFollow(AppUser user) {
-    users = users
-        .map((u) => u.id == user.id
-            ? u.copyWith(isFollowing: !u.isFollowing)
-            : u)
-        .toList();
+    final updated = user.copyWith(isFollowing: !user.isFollowing);
+    users = users.map((u) => u.id == user.id ? updated : u).toList();
     notifyListeners();
+    unawaited(repository.saveFollow(updated));
   }
 
   void requestPublisher(String reason) {
     if (currentUser == null) return;
-    requests = [
-      PublisherRequest(
-        id: 'r${DateTime.now().millisecondsSinceEpoch}',
-        userId: currentUser!.id,
-        reason: reason.trim().isEmpty
-            ? 'أريد أن أصبح ناشرًا معتمدًا في اللمة الحلوة.'
-            : reason.trim(),
-        timeLabel: 'الآن',
-        status: RequestStatus.pending,
-      ),
-      ...requests,
-    ];
+    final request = PublisherRequest(
+      id: 'r${DateTime.now().millisecondsSinceEpoch}',
+      userId: currentUser!.id,
+      reason: reason.trim().isEmpty
+          ? 'أريد أن أصبح ناشرًا معتمدًا في اللمة الحلوة.'
+          : reason.trim(),
+      timeLabel: 'الآن',
+      status: RequestStatus.pending,
+    );
+    requests = [request, ...requests];
     notifyListeners();
+    unawaited(repository.createPublisherRequest(request));
   }
 
   void createPendingPost({
@@ -189,31 +230,32 @@ class AppState extends ChangeNotifier {
     required String mediaKind,
   }) {
     if (currentUser == null) return;
-    posts = [
-      GatheringPost(
-        id: 'p${DateTime.now().millisecondsSinceEpoch}',
-        authorId: currentUser!.id,
-        albumId: albumId,
-        title: title.trim(),
-        body: body.trim(),
-        timeLabel: 'الآن',
-        mediaLabel: mediaKind == 'video' ? 'فيديو قيد المراجعة' : 'صورة قيد المراجعة',
-        mediaKind: mediaKind,
-        colorSeed: posts.length,
-        status: PostStatus.pending,
-        likes: 0,
-        loves: 0,
-        comments: const [],
-      ),
-      ...posts,
-    ];
+    final post = GatheringPost(
+      id: 'p${DateTime.now().millisecondsSinceEpoch}',
+      authorId: currentUser!.id,
+      albumId: albumId,
+      title: title.trim(),
+      body: body.trim(),
+      timeLabel: 'الآن',
+      mediaLabel: mediaKind == 'video' ? 'فيديو قيد المراجعة' : 'صورة قيد المراجعة',
+      mediaKind: mediaKind,
+      colorSeed: posts.length,
+      status: PostStatus.pending,
+      likes: 0,
+      loves: 0,
+      comments: const [],
+    );
+    posts = [post, ...posts];
     notifyListeners();
+    unawaited(repository.createPost(post));
   }
 
   void reviewPost(GatheringPost post, bool approved) {
-    _replacePost(post.copyWith(
+    final updated = post.copyWith(
       status: approved ? PostStatus.approved : PostStatus.rejected,
-    ));
+    );
+    _replacePost(updated);
+    unawaited(repository.reviewPost(updated));
   }
 
   void reviewRequest(PublisherRequest request, bool approved) {
@@ -231,6 +273,9 @@ class AppState extends ChangeNotifier {
           .toList();
     }
     notifyListeners();
+    unawaited(repository.reviewRequest(request.copyWith(
+      status: approved ? RequestStatus.approved : RequestStatus.rejected,
+    )));
   }
 
   void setUserRole(AppUser user, UserRole role) {
@@ -241,11 +286,13 @@ class AppState extends ChangeNotifier {
       currentUser = currentUser!.copyWith(role: role);
     }
     notifyListeners();
+    unawaited(repository.setUserRole(user.copyWith(role: role)));
   }
 
   void markNotificationsRead() {
     notifications = notifications.map((n) => n.copyWith(read: true)).toList();
     notifyListeners();
+    unawaited(repository.markNotificationsRead());
   }
   int get unreadMessages =>
       conversations.fold(0, (sum, c) => sum + c.unread);
@@ -297,6 +344,7 @@ class AppState extends ChangeNotifier {
     currentUser = updated;
     users = users.map((u) => u.id == me.id ? updated : u).toList();
     notifyListeners();
+    unawaited(repository.updateProfile(updated));
   }
 
   /// Demo permission flow. Production: request POST_NOTIFICATIONS at
@@ -311,6 +359,7 @@ class AppState extends ChangeNotifier {
 
   void setNotificationsEnabled(bool enabled) {
     notificationsEnabled = enabled;
+    unawaited(repository.saveSettings(notificationsEnabled: enabled));
     if (enabled &&
         notificationPermission == NotificationPermissionState.unknown) {
       notificationPermission = NotificationPermissionState.granted;
@@ -358,6 +407,7 @@ class AppState extends ChangeNotifier {
       ];
     }
     notifyListeners();
+    unawaited(repository.sendMessage(participantId, message));
   }
 
   void markConversationRead(String participantId) {
@@ -367,15 +417,19 @@ class AppState extends ChangeNotifier {
             : c)
         .toList();
     notifyListeners();
+    unawaited(repository.markConversationRead(participantId));
   }
 
   void toggleBlock(String userId) {
-    if (!blockedUserIds.remove(userId)) blockedUserIds.add(userId);
+    final blocked = !blockedUserIds.remove(userId);
+    if (blocked) blockedUserIds.add(userId);
     notifyListeners();
+    unawaited(repository.saveBlock(userId, blocked));
   }
 
   void reportUser(String userId) {
     reportedUserIds.add(userId);
     notifyListeners();
+    unawaited(repository.reportUser(userId));
   }
 }
